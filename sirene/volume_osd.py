@@ -66,6 +66,9 @@ def parse_volume(text: str) -> Optional[int]:
     return int(m.group(1)) if m else None
 
 
+RETRY_S = 10
+
+
 class VolumeWatcher:
     """`pactl subscribe` lu dans la boucle GLib ; `on_volume(pourcentage)` à chaque changement réel du volume."""
 
@@ -76,6 +79,7 @@ class VolumeWatcher:
         self._cancel = None
         self._reading = False
         self._again = False
+        self._retry_id = 0
         self.last: Optional[int] = None
 
     def start(self):
@@ -94,6 +98,10 @@ class VolumeWatcher:
         self._read_volume()                             # point de départ (pas d'affichage)
 
     def stop(self):
+        if self._retry_id:
+            GLib.source_remove(self._retry_id)
+            self._retry_id = 0
+            self.last = None
         if self._proc is None:
             return
         self._cancel.cancel()
@@ -109,12 +117,23 @@ class VolumeWatcher:
             raw, _ = stream.read_line_finish(res)
         except GLib.Error:
             return
-        if raw is None or proc is not self._proc:
-            return                                      # pactl arrêté
+        if proc is not self._proc:
+            return
+        if not raw:
+            # fin du flux : PyGObject rend « b"" », pas None — relire sans fin FIGEAIT Sirène (100 % du processeur) dès
+            # que pactl s'arrêtait (PipeWire relancé). Relancé un peu plus tard
+            self._proc = None
+            self._retry_id = GLib.timeout_add_seconds(RETRY_S, self._retry)
+            return
         line = bytes(raw).decode("utf-8", "replace")
         if "'change' on sink " in line:
             self._read_volume()
         self._next_line()
+
+    def _retry(self):
+        self._retry_id = 0
+        self.start()
+        return False
 
     def _read_volume(self):
         if self._reading:                               # rafale d'événements : une seule lecture à la fois

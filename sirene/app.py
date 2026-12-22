@@ -16,6 +16,7 @@ import os
 import signal
 import sys
 import threading
+import time
 
 import gi
 
@@ -31,6 +32,7 @@ from .settings import settings  # noqa: E402
 
 log = logging.getLogger("sirene")
 DATA_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data")
+EARLY_S = 10                    # canal refermé plus tôt que ça : compte comme un échec
 RETRY_S = (2, 5, 10)            # écouteurs tout juste connectés : leur canal n'est pas toujours prêt
 
 
@@ -68,6 +70,8 @@ class SireneApp(Adw.Application):
         self.fail_detail = ""
         self._attempt = 0
         self._retry_id = 0
+        self._opened_at = 0.0
+        self._early = 0                 # fermetures immédiates à la suite
         self._worn = None
         self.tray = None
         self._notifier = None
@@ -223,6 +227,7 @@ class SireneApp(Adw.Application):
         self._notify_bt(d)
         if self.bt is not None and d.address == self.bt.address:
             if not d.connected:
+                self._early = 0
                 self._close()
                 self._set_state("none")
                 self._pick()                    # d'autres écouteurs connectés ?
@@ -259,6 +264,9 @@ class SireneApp(Adw.Application):
             dev.stop()                          # parti entre-temps
             return False
         self.device = dev
+        self._opened_at = time.monotonic()
+        if not dev.alive:                       # déjà refermé : l'annonce est passée avant que l'appareil soit posé
+            return self._on_change(dev, "device", "connected", False)
         # Les valeurs arrivées pendant la connexion n'ont pas été relayées (self.device pas encore posé) :
         # la page relit tout (show_state), le port part de la valeur connue.
         self._worn = dev.get("state", "in_ear")
@@ -294,7 +302,7 @@ class SireneApp(Adw.Application):
         return True
 
     def _open_failed(self, dev, d, error):
-        if self.bt is None or d.address != self.bt.address:
+        if self.bt is None or d.address != self.bt.address or self.device is not None:
             return False
         log.info("connexion à %s : %s", d.address, error)
         if self._attempt < len(RETRY_S):
@@ -318,6 +326,7 @@ class SireneApp(Adw.Application):
             self._retry_id = 0
 
     def retry(self):
+        self._early = 0
         if self.bt is not None:
             self._open(self.bt)
 
@@ -346,9 +355,16 @@ class SireneApp(Adw.Application):
         if (group, prop) == ("device", "connected") and value is False:
             # Canal fermé par les écouteurs alors que BlueZ les dit connectés : on le rouvre
             bt = self.bt
+            self._early = self._early + 1 if time.monotonic() - self._opened_at < EARLY_S else 0
             self._close()
-            if bt is not None and bt.connected:
+            if bt is not None and bt.connected and self._early < 2:
                 self._open(bt, reopen=True)
+            elif bt is not None and bt.connected:
+                # refermé à peine ouvert, encore et encore (un autre programme, le téléphone) : rouvert sans
+                # aucune attente → on espace, puis page « Impossible de joindre »
+                self.bt, self._attempt = bt, self._early - 2
+                self._set_state("busy")
+                self._open_failed(dev, bt, tr("Impossible de joindre {0}").format(bt.name))
             else:
                 self._set_state("none")
             return False

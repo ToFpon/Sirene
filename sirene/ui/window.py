@@ -322,7 +322,9 @@ class DevicePage(Gtk.Box):
             sub = tr("En lecture") if d.get("playing") else tr("Connecté") if d.get("connected") else tr("Pas connecté")
             if this:
                 sub = tr("Cet ordinateur") + " · " + sub
-            r = Adw.ActionRow(title=shown(d.get("name") or mac), subtitle=sub)
+            r = Adw.ActionRow(use_markup=False)     # texte brut : « PC de Tom & Léa » s'affichait vide
+            r.set_title(shown(d.get("name") or mac))
+            r.set_subtitle(sub)
             r.add_prefix(Gtk.Image(icon_name="computer-symbolic" if this else "phone-symbolic"))
             star = Gtk.ToggleButton(icon_name="starred-symbolic" if mac == preferred else "non-starred-symbolic",
                                     active=mac == preferred, valign=Gtk.Align.CENTER,
@@ -545,7 +547,7 @@ class MainWindow(Adw.ApplicationWindow):
             self.busy_page.set_title(tr("Connexion à {0}…").format(shown(name)))
         elif state == "fail":
             self.fail_page.set_title(tr("Impossible de joindre {0}").format(shown(name)))
-            self.fail_page.set_description(detail)
+            self.fail_page.set_description(GLib.markup_escape_text(detail))
         elif state == "device":
             self.device_page.refresh_all()
         self.stack.set_visible_child_name(state)

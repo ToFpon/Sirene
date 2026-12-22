@@ -27,6 +27,11 @@ class AutostartTest(unittest.TestCase):
                 text = open(target, encoding="utf-8").read()
                 self.assertIn("--background", text)
                 self.assertIn("bin/sirene", text, "lancé depuis les sources : le lanceur du dépôt")
+                with open(target, "a", encoding="utf-8") as fh:         # coupé par Éos : le fichier reste
+                    fh.write("Hidden=true\n")
+                self.assertFalse(autostart.enabled())
+                autostart.set_enabled(True)
+                self.assertTrue(autostart.enabled())
                 autostart.set_enabled(False)
                 self.assertFalse(autostart.enabled())
                 autostart.set_enabled(False)                # déjà retiré : rien

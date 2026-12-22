@@ -101,6 +101,9 @@ class Watcher:
 
     def _on_added(self, _bus, _sender, _path, _iface, _signal, params):
         path, ifaces = params.unpack()
+        address = ifaces.get("org.bluez.Adapter1", {}).get("Address")
+        if address:                                 # clé Bluetooth branchée après coup : « cet ordinateur » aussi
+            self.adapters.add(address.upper())
         if DEVICE in ifaces:
             d = self._store(path, dict(ifaces[DEVICE]))
             if d:

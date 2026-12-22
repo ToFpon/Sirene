@@ -71,6 +71,8 @@ class AutoPause:
             done = []
             for name in self.paused:
                 try:
+                    if self.status(name) != "Paused":   # arrêté ou relancé à la main entre-temps
+                        continue
                     self._call(name, "Play")
                     done.append(name)
                 except GLib.Error as e:          # lecteur fermé entre-temps

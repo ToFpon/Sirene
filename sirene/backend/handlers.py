@@ -494,6 +494,10 @@ class Equalizer(Handler):
                     break
         dev.update("sound", out)
 
+    def _remember(self, mode_id, data):
+        """Bandes envoyées notées dans `presets` : sinon « Enregistrer » renvoyait celles d'AVANT la modification."""
+        self.presets = [(i, name, data if i == mode_id else d) for i, name, d in self.presets]
+
     def _current(self, dev):
         name = dev.get("sound", "eq_preset")
         for p in self.presets:
@@ -515,12 +519,14 @@ class Equalizer(Handler):
             if self.saved:
                 self.rollback = data
             dev.ask(Packet.write(b"\x2b\x49", eq_payload(mode_id, name, new, 1)))
+            self._remember(mode_id, new.hex())
             dev.update("sound", {"eq_rows": list(value), "eq_saved": False})
             self.saved = False
         elif prop == "eq_saved":                                      # garder, ou revenir en arrière
             if not value:
                 data = self.rollback
             dev.ask(Packet.write(b"\x2b\x49", eq_payload(mode_id, name, data, 1)))
+            self._remember(mode_id, data)
             dev.update("sound", {"eq_rows": eq_rows(data), "eq_saved": True})
             self.saved = True
 
