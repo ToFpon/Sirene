@@ -154,6 +154,17 @@ les premiers écouteurs à réduction de bruit.
   2B10 écriture (p1 = 1 activé), vu à 01 sur les 6i de Tof.
 - Puce Bluetooth de Tof : MediaTek MT7922 (0e8d:7922) ; elle transmet bien les gestes (hors de cause).
 
+## Chasse de décembre 2026 (tests `test_hunt`)
+
+- Égaliseur : « Enregistrer » renvoyait les bandes d'AVANT la modification (`Equalizer.presets` pas tenu à jour :
+  `_remember`).
+- Canal refermé à peine ouvert (autre programme, téléphone) : page vide pour de bon (fermeture annoncée avant
+  `_opened`), ou réouvertures sans aucune attente → une réouverture immédiate, puis 2, 5, 10 s, puis « Impossible de joindre » (`_early`, `EARLY_S`).
+- `autostart.enabled()` lit « Hidden=true » (coupé par Éos ou GNOME, le fichier reste) ; même correction dans Euryclée
+  et Mentor.
+- Noms d'appareils en texte brut (« PC de Tom & Léa » s'affichait vide) ; reprise seulement d'un lecteur encore en
+  pause ; clé Bluetooth branchée après coup reconnue comme « cet ordinateur ».
+
 ## Tests
 
 ```sh
