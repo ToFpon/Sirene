@@ -156,6 +156,10 @@ les premiers écouteurs à réduction de bruit.
 
 ## Chasse de décembre 2026 (tests `test_hunt`)
 
+- PIÈGE PyGObject : `read_line_finish` rend « b"" » à la fin du flux, pas None. PipeWire relancé → `pactl subscribe`
+  s'arrête → lecture sans fin, Sirène FIGÉE à 100 % du processeur. Relancé après 10 s (`ServerRestartTest` ; même code
+  corrigé dans Mentor).
+
 - Égaliseur : « Enregistrer » renvoyait les bandes d'AVANT la modification (`Equalizer.presets` pas tenu à jour :
   `_remember`).
 - Canal refermé à peine ouvert (autre programme, téléphone) : page vide pour de bon (fermeture annoncée avant

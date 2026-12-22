@@ -119,5 +119,30 @@ class WatcherTest(unittest.TestCase):
             shutil.rmtree(tmp)
 
 
+
+class ServerRestartTest(unittest.TestCase):
+    def test_pactl_stops(self):
+        """Serveur de son relancé : pactl s'arrête. Sirène relisait sa fin sans fin, figée à 100 % du processeur."""
+        d = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, d, True)
+        pactl = os.path.join(d, "pactl")
+        with open(pactl, "w") as f:
+            f.write(f'#!/bin/sh\n[ "$1" = subscribe ] && exit 1\necho "Volume: 50%"\n')
+        os.chmod(pactl, 0o755)
+        lines = []
+        w = volume_osd.VolumeWatcher(lambda v: None, pactl)
+        first = w._next_line
+        w._next_line = lambda: (lines.append(1), first())
+        old, volume_osd.RETRY_S = getattr(volume_osd, "RETRY_S", 10), 1
+        try:
+            w.start()
+            pump(lambda: False, 0.5)
+            self.assertLess(len(lines), 5, "lecture en boucle")
+            self.assertTrue(pump(lambda: len(lines) >= 2, 6), "pactl relancé")
+        finally:
+            volume_osd.RETRY_S = old
+            w.stop()
+
+
 if __name__ == "__main__":
     unittest.main()
