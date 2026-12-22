@@ -71,6 +71,17 @@
   </requires>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.1.6" date="2026-12-22">
+      <description>
+        <ul>
+          <li>Sirène no longer freezes when the sound server restarts</li>
+          <li>Equalizer: Save now keeps the new settings</li>
+          <li>Connection closed right after opening: spaced retries, then a clear message</li>
+          <li>Start at login turned off elsewhere: the switch shows it</li>
+          <li>Devices with “&amp;” in their name: the name is shown</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.1.5" date="2026-11-20">
       <description>
         <ul>

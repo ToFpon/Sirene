@@ -2,5 +2,5 @@
 
 APP_ID = "io.github.sirene.Sirene"
 APP_NAME = "Sirène"
-VERSION = "0.1.5"
+VERSION = "0.1.6"
 __version__ = VERSION

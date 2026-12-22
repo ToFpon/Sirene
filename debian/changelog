@@ -1,3 +1,15 @@
+sirene (0.1.6~noble1) noble; urgency=medium
+
+  * Sirène ne se fige plus quand le serveur de son redémarre.
+  * Égaliseur : « Enregistrer » garde bien les nouveaux réglages.
+  * Connexion coupée à peine ouverte : nouveaux essais espacés, puis un
+    message clair.
+  * Lancement à l'ouverture de session coupé ailleurs : l'interrupteur
+    le montre.
+  * Appareils dont le nom contient « & » : nom affiché.
+
+ -- Tof <nourpon@gmail.com>  Tue, 22 Dec 2026 06:13:19 +0000
+
 sirene (0.1.5~noble1) noble; urgency=medium
 
   * Nouvelles icônes des écouteurs et du boîtier, reprises de l'extension
